@@ -31,7 +31,13 @@ conda activate SPRINT
    tar -xzvf uncertainty.tar.gz
    ```
 
-   The repository includes the **Beauty** dataset. For Yelp and Book datasets, please refer to our paper for preprocessing details.
+   The repository includes the **Beauty** dataset. Yelp and Book datasets can be downloaded from the [Releases](https://github.com/Gyu-Seok0/SPRINT_SIGIR26/releases/tag/v1.0) page.
+
+   ```bash
+   # Download and extract Yelp and Book datasets
+   tar -xzvf dataset_yelp.tar.gz
+   tar -xzvf dataset_book.tar.gz
+   ```
 
 ---
 
