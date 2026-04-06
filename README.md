@@ -1,4 +1,4 @@
-# SPRINT
+# SPRINT: Scalable and Predictive Intent Refinement for LLM-Enhanced Session-based Recommendation
 
 This repository provides the source code of our paper: **"SPRINT: Scalable and Predictive Intent Refinement for LLM-Enhanced Session-based Recommendation"**, accepted at **SIGIR 2026**.
 
