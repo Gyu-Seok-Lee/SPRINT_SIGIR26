@@ -53,17 +53,20 @@ def _bytes_to_megabytes(bytes):
     return round((bytes/1024)/1024,2)
 
 def print_cpu_gpu():
-    
+
     print('[Checking for CPU]')
     info = cpuinfo.get_cpu_info()
-    print(f"brain:{info['brand_raw']}, cnt:{os.getenv('SLURM_CPUS_PER_TASK')}")    
+    print(f"brain:{info['brand_raw']}")
 
     print('\n[Checking for GPU]')
-    _NUMBER_OF_GPU = check_gpu()
-    if _NUMBER_OF_GPU > 0:
-        print_gpu_usage(_NUMBER_OF_GPU)
-    else:
-        print("No GPU found.")
+    try:
+        _NUMBER_OF_GPU = check_gpu()
+        if _NUMBER_OF_GPU > 0:
+            print_gpu_usage(_NUMBER_OF_GPU)
+        else:
+            print("No GPU found.")
+    except Exception as e:
+        print(f"GPU check skipped: {e}")
 
 def print_command_with_args(args, call_running_start = False):
     print("\n[Running start]") if call_running_start else print("\n[Running end]")

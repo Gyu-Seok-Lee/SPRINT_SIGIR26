@@ -34,13 +34,24 @@ class SessionDataset(Dataset):
             hard_sample_size = 3
             max_item_id = max(self.all_items)
             
-            if session_df is not None:    
-                self.hard_samples = torch.tensor(
+            if session_df is not None:
+                hard_samples_from_df = torch.tensor(
                     session_df["hard_samples"].apply(
-                        lambda x : 
-                            [i + 1 if i + 1 <= max_item_id else -1 for i in set(x)] + [-1] * (hard_sample_size - len(set(x))) if x else [-1] * hard_sample_size # i + 1 <= max_item_id needs to fix the output from LLM for out of bound.
+                        lambda x :
+                            [i + 1 if i + 1 <= max_item_id else -1 for i in set(x)] + [-1] * (hard_sample_size - len(set(x))) if x else [-1] * hard_sample_size
                     ).tolist()
                 )
+
+                # Pad to match dataset size
+                orig_len = hard_samples_from_df.shape[0]
+                total_len = self.__len__()
+
+                if orig_len < total_len:
+                    pad_size = total_len - orig_len
+                    pad = torch.full((pad_size, hard_sample_size), -1, dtype=torch.long)
+                    self.hard_samples = torch.cat([hard_samples_from_df, pad], dim=0)
+                else:
+                    self.hard_samples = hard_samples_from_df[:total_len]
             else:
                 self.hard_samples = torch.full(
                     (self.__len__(), hard_sample_size), -1, dtype=torch.long

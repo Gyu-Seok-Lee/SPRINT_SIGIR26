@@ -39,8 +39,15 @@ def _select_best_run(group_dir: Path):
 def _find_warmup_backbone_checkpoint(args):
     """Find warmup backbone checkpoint"""
     ckpt_root = Path(__file__).resolve().parent / "ckpt"
+
+    # Direct path: ckpt/backbone/{data}/{backbone}/rs_{seed}.pth
+    direct_path = ckpt_root / "backbone" / args.data / args.backbone / f"rs_{args.random_seed}.pth"
+    if direct_path.exists():
+        return direct_path
+
+    # Fallback: ckpt/{data}/{backbone}/backbone_best/
     group_dir = ckpt_root / args.data / args.backbone / "backbone_best"
-    
+
     if not group_dir.exists():
         return None
 
@@ -53,7 +60,7 @@ def _find_warmup_backbone_checkpoint(args):
         ckpt_path = best_run / f"rs_{seed}.pth"
         if ckpt_path.exists():
             return ckpt_path
-    
+
     return None
 
 
@@ -187,11 +194,21 @@ def load_warmup_backbone(backbone, args):
             for key, value in state_dict.items()
             if key.startswith("backbone.")
         }
-        
+
         if not backbone_state:
             backbone_state = state_dict
-        
-        missing, unexpected = backbone.load_state_dict(backbone_state, strict=False)
+
+        # Filter out size-mismatched keys
+        model_state = backbone.state_dict()
+        compatible_state = {
+            k: v for k, v in backbone_state.items()
+            if k in model_state and v.shape == model_state[k].shape
+        }
+        skipped = set(backbone_state.keys()) - set(compatible_state.keys())
+        if skipped:
+            print(f"[Info] Skipped keys due to size mismatch: {skipped}")
+
+        missing, unexpected = backbone.load_state_dict(compatible_state, strict=False)
         
         if missing:
             print(f"[Warning] Missing keys: {missing}")
