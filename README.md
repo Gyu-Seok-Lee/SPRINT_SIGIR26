@@ -112,10 +112,14 @@ PYTHONPATH=. python analysis/uncertainty.py --d <dataset> --b <backbone> --rs <s
 If you find this work useful, please cite our paper:
 
 ```bibtex
-@article{lee2025sprint,
-  title={SPRINT: Scalable and Predictive Intent Refinement for LLM-Enhanced Session-based Recommendation},
-  author={Lee, Gyuseok and Kweon, Wonbin and Yue, Zhenrui and Liu, Yaokun and Liu, Yifan and Yoon, Susik and Wang, Dong and Kang, SeongKu},
-  journal={arXiv preprint arXiv:2508.00570},
-  year={2025}
+@inproceedings{lee2026sprint,
+  author    = {Lee, Gyuseok and Kweon, Wonbin and Yue, Zhenrui and Liu, Yaokun and Liu, Yifan and Yoon, Susik and Wang, Dong and Kang, SeongKu},
+  title     = {SPRINT: Scalable and Predictive Intent Refinement for LLM-Enhanced Session-based Recommendation},
+  booktitle = {Proceedings of the 49th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  series    = {SIGIR '26},
+  year      = {2026},
+  pages     = {902--912},
+  publisher = {Association for Computing Machinery},
+  doi       = {10.1145/3805712.3809756}
 }
 ```
