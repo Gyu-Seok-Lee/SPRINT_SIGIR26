@@ -43,15 +43,49 @@ conda activate SPRINT
 
 ## Usage
 
-```bash
-./run.sh <dataset> <backbone> <use_LLM_embeddings>
-```
+The full pipeline consists of three stages that must be run **in order**.
 
 | Argument | Options |
 |----------|---------|
 | `dataset` | `beauty`, `yelp`, `book` |
 | `backbone` | `SASRec`, `BERT4Rec` |
 | `use_LLM_embeddings` | `True` (SPRINT+LE), `False` (SPRINT) |
+
+### Step 1 — Backbone warm-up training
+
+Train the backbone recommender and save its checkpoint to
+`./ckpt/backbone/<dataset>/<backbone>/rs_<seed>.pth`, which the next step loads.
+
+```bash
+python main.py --d <dataset> --b <backbone> --m backbone --rs <seed> \
+  --ckpt_folder ./ckpt/backbone/<dataset>/<backbone>
+```
+
+> The `--ckpt_folder` argument is required — without it the checkpoint is not saved
+> and Step 2 fails with `FileNotFoundError`.
+
+### Step 2 — Uncertainty estimation
+
+Generate the per-session uncertainty scores (`rank_rrf`) to
+`./uncertainty/<dataset>/<backbone>/rs_<seed>.csv`.
+
+```bash
+PYTHONPATH=. python analysis/uncertainty.py --d <dataset> --b <backbone> --rs <seed>
+```
+
+> `PYTHONPATH=.` is needed so the script (under `analysis/`) can import the
+> repository-root modules (`data_loader`, `utils`, `load_method`).
+>
+> **This step is mandatory.** `run.sh` uses `--rank_q 1` for all three datasets, so
+> Step 3 reads the uncertainty CSV produced here. The Beauty uncertainty CSVs are
+> shipped in `uncertainty.tar.gz`, but **Yelp and Book have no shipped CSVs — skipping
+> this step means `run.sh` cannot run on Yelp/Book** (it dies with `FileNotFoundError`).
+
+### Step 3 — SPRINT training
+
+```bash
+./run.sh <dataset> <backbone> <use_LLM_embeddings>
+```
 
 **Examples**:
 
