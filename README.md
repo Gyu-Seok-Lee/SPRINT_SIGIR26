@@ -99,6 +99,14 @@ PYTHONPATH=. python analysis/uncertainty.py --d <dataset> --b <backbone> --rs <s
 
 ---
 
+## Reproducibility
+
+> **Note:** The beauty test set contains 465 sessions, so single-seed results vary
+> substantially (CoV ~20% for H@20). This is sampling noise from the small evaluation
+> set, not training instability. Report the mean over seeds 0-4 as in the paper.
+
+---
+
 ## Citation
 
 If you find this work useful, please cite our paper:
