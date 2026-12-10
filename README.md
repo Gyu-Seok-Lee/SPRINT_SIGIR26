@@ -1,115 +1,79 @@
 # SPRINT: Scalable and Predictive Intent Refinement for LLM-Enhanced Session-based Recommendation
 
-This repository provides the source code of our paper: **"SPRINT: Scalable and Predictive Intent Refinement for LLM-Enhanced Session-based Recommendation"**, accepted at **SIGIR 2026**.
+Official code for **SPRINT** (SIGIR 2026).
 
 <p align="center">
   <img src="method.png" width="100%">
 </p>
 
----
-
-## Environment Setup
+## 1. Setup
 
 ```bash
-# Create the Conda environment
 conda env create -f env.yml
-
-# Activate the environment
 conda activate SPRINT
 ```
 
-**Requirements**: Python 3.10, PyTorch 2.5.1, CUDA 12.1
+Python 3.10, PyTorch 2.5.1, CUDA 12.1.
 
----
+## 2. Data
 
-## Dataset
+```bash
+# Beauty (included in this repo)
+mkdir -p dataset && tar -xzf dataset.tar.gz -C dataset   # -> dataset/beauty/
+tar -xzf uncertainty.tar.gz                              # -> uncertainty/beauty/
 
-1. **Unzip the dataset and uncertainty files**
+# Yelp and Book (download from Releases: https://github.com/Gyu-Seok-Lee/SPRINT_SIGIR26/releases/tag/v1.0)
+tar -xzf dataset_yelp.tar.gz                             # -> dataset/yelp/
+tar -xzf dataset_book.tar.gz                             # -> dataset/book/
+```
 
-   ```bash
-   tar -xzvf dataset.tar.gz
-   tar -xzvf uncertainty.tar.gz
-   ```
+The code reads data from `./dataset/<dataset>/`.
 
-   The repository includes the **Beauty** dataset. Yelp and Book datasets can be downloaded from the [Releases](https://github.com/Gyu-Seok-Lee/SPRINT_SIGIR26/releases/tag/v1.0) page.
+## 3. Run
 
-   ```bash
-   # Download and extract Yelp and Book datasets
-   tar -xzvf dataset_yelp.tar.gz
-   tar -xzvf dataset_book.tar.gz
-   ```
+| | SPRINT | SPRINT+LE |
+|---|---|---|
+| `run.sh` flag | `False` | `True` |
+| Step 1: backbone warm-up | required | not used (see note) |
+| Step 2: uncertainty (Beauty) | skip, use the shipped files | skip, use the shipped files |
+| Step 2: uncertainty (Yelp, Book) | required | required |
 
----
-
-## Usage
-
-The full pipeline consists of three stages that must be run **in order**.
-
-| Argument | Options |
-|----------|---------|
-| `dataset` | `beauty`, `yelp`, `book` |
-| `backbone` | `SASRec`, `BERT4Rec` |
-| `use_LLM_embeddings` | `True` (SPRINT+LE), `False` (SPRINT) |
-
-### Step 1 — Backbone warm-up training
-
-Train the backbone recommender and save its checkpoint to
-`./ckpt/backbone/<dataset>/<backbone>/rs_<seed>.pth`, which the next step loads.
+**Step 1: backbone warm-up**
 
 ```bash
 python main.py --d <dataset> --b <backbone> --m backbone --rs <seed> \
   --ckpt_folder ./ckpt/backbone/<dataset>/<backbone>
 ```
 
-> The `--ckpt_folder` argument is required — without it the checkpoint is not saved
-> and Step 2 fails with `FileNotFoundError`.
-
-### Step 2 — Uncertainty estimation
-
-Generate the per-session uncertainty scores (`rank_rrf`) to
-`./uncertainty/<dataset>/<backbone>/rs_<seed>.csv`.
+**Step 2: uncertainty estimation** (Yelp and Book only; requires the Step 1 checkpoint)
 
 ```bash
 PYTHONPATH=. python analysis/uncertainty.py --d <dataset> --b <backbone> --rs <seed>
 ```
 
-> `PYTHONPATH=.` is needed so the script (under `analysis/`) can import the
-> repository-root modules (`data_loader`, `utils`, `load_method`).
->
-> **This step is mandatory.** `run.sh` uses `--rank_q 1` for all three datasets, so
-> Step 3 reads the uncertainty CSV produced here. The Beauty uncertainty CSVs are
-> shipped in `uncertainty.tar.gz`, but **Yelp and Book have no shipped CSVs — skipping
-> this step means `run.sh` cannot run on Yelp/Book** (it dies with `FileNotFoundError`).
-
-### Step 3 — SPRINT training
+**Step 3: SPRINT training**
 
 ```bash
-./run.sh <dataset> <backbone> <use_LLM_embeddings>
+./run.sh <dataset> <backbone> <True|False>   # e.g. ./run.sh beauty SASRec False
 ```
 
-**Examples**:
+Notes:
+- `<dataset>`: `beauty`, `yelp`, `book`. `<backbone>`: `SASRec`, `BERT4Rec`.
+- Reported numbers are the mean over seeds 0-4. `run.sh` uses `--rs 0`; change it to run other seeds.
+- The Beauty test set has only 465 sessions, so single-seed results vary substantially.
+- SPRINT+LE halves the hidden size, so the 64-d Step 1 checkpoint does not match and the backbone starts from random initialization. This is expected.
+- Check the log for `Warmup backbone not found` when running SPRINT. If it appears, Step 1 was skipped.
 
-```bash
-# SPRINT with SASRec on Beauty
-./run.sh beauty SASRec False
+## 4. Implementation notes
 
-# SPRINT+LE with BERT4Rec on Beauty
-./run.sh beauty BERT4Rec True
-```
+Some details of the released code, which produced the reported results, differ from the paper's description:
 
----
-
-## Reproducibility
-
-> **Note:** The beauty test set contains 465 sessions, so single-seed results vary
-> substantially (CoV ~20% for H@20). This is sampling noise from the small evaluation
-> set, not training instability. Report the mean over seeds 0-4 as in the paper.
-
----
+- **Negative sampling (Sec 4.2.3).** Random negatives and LLM-mispredicted hard samples are concatenated, sorted by item ID, and truncated to the sequence length. This is not an explicit 1 random + 1 hard negative per session.
+- **Value projection (Eq 8).** `v_proj` is defined but not applied; intent embeddings are aggregated directly.
+- **Label enrichment (Eq 14).** Self and neighbor labels are combined with an element-wise max followed by a 0.5 threshold, not an average.
+- **Uncertainty (Eq 3).** The target-item term uses the Bernoulli entropy of the target probability, not its negative log-probability. The shipped uncertainty files were generated this way.
 
 ## Citation
-
-If you find this work useful, please cite our paper:
 
 ```bibtex
 @inproceedings{lee2026sprint,
