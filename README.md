@@ -63,7 +63,7 @@ Notes:
 - SPRINT+LE halves the hidden size, so the 64-d Step 1 checkpoint does not match and the backbone starts from random initialization. This is expected.
 - Check the log for `Warmup backbone not found` when running SPRINT. If it appears, Step 1 was skipped.
 
-**Note (Dec 2026):** The code was updated to match the paper's method description, which yields higher results than reported in the paper in most settings. The original code is at commit `7faad43`.
+**Note (Dec 2026):** The code was updated to match the paper's method description, which overall yields higher results than reported in the paper. The original code is at commit `7faad43`.
 
 ## Citation
 
