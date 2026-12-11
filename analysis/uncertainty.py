@@ -98,8 +98,8 @@ def main(args):
         # 4-1) target 기준 불확실성 
         p_target_out = prob_out[torch.arange(B), target_idx]      # [B]
         #uncert_out_target = -torch.log(p_target_out + eps)        # [B] (NLL 스타일)
-        p = p_target_out.clamp(eps, 1 - eps)  # [B]
-        bern_entropy = -(p * p.log() + (1 - p) * (1 - p).log())  # [B]
+        # Paper Eq (3): prediction difficulty = negative log-probability of the target item
+        bern_entropy = -torch.log(p_target_out + eps)  # [B] (name kept for the downstream code)
 
         # result
         session_ids.extend(batch['session_id'].cpu().tolist())

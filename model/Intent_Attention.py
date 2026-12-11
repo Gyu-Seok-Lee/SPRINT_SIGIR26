@@ -75,7 +75,8 @@ class Intent_Attention(nn.Module):
         mask = (scores > 0.5).float()                 # (B, C)
         
         # Compute weighted intent features
+        # Paper Eq. (8): v_c = W_v e_c, used in the Eq. (15) sum.
         weights = scores * mask                       # (B, C)
-        G = torch.mm(weights, intent_embs)           # (B, D)
+        G = torch.mm(weights, self.v_proj(intent_embs))   # (B, D)
         
         return G, logits, mask

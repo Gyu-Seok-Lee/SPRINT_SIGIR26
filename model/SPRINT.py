@@ -276,7 +276,9 @@ class SPRINT(nn.Module):
             Q = self.get_batch_intent_map(idxs)
             
             if torch.rand(1).item() > self._compute_momentum():
-                direct_guidance = Q @ intent_embs
+                # Use the same value space as Intent_Attention (Eq 8: v_c = W_v e_c);
+                # otherwise teacher-forced G and inferred G live in different spaces.
+                direct_guidance = Q @ self.intent_att.v_proj(intent_embs)
                 G = direct_guidance
         
         # Combine features
@@ -287,9 +289,18 @@ class SPRINT(nn.Module):
         if self.training:            
             if self.use_pseudo:
                 Q_aug = self.get_pseudo_intents(Q, last)
-                Q = torch.max(Q, Q_aug).clamp(0.0, 1.0)
-            
-            Q = Q * (Q > 0.5).float()
+                # Paper Eq (14): y_S^(t) = 0.5 * (y_hat_S + y_hat_S^nbr)
+                # (was: torch.max(Q, Q_aug), which is not the stated formula)
+                Q = (0.5 * (Q + Q_aug)).clamp(0.0, 1.0)
+            else:
+                Q = Q * (Q > 0.5).float()
+
+            # NOTE: Eq (14) produces SOFT labels and the paper applies no
+            # threshold to them, so the `Q * (Q > 0.5)` step is dropped on the
+            # enrichment path. MultiLabelSoftMarginLoss accepts soft targets.
+            # NOTE: Eq (14) averages the MODEL predictions y_hat_S, while Q here
+            # is the LLM/SF_map label. Aligning that fully needs a rewrite of the
+            # label pipeline; left as-is deliberately.
             kl_loss = self.get_kl_loss(Q_logits, Q)
             
             # Diversity regularization

@@ -31,15 +31,26 @@ class SessionDataset(Dataset):
         self._preprocess(df)
         
         if mode == "Train":
-            hard_sample_size = 3
+            # Paper Sec 4.2.3: one hard negative per session, taken from the
+            # items mispredicted in the P&C loop. Keep the first mispredicted
+            # item (order-preserving dedup) so the choice is deterministic and
+            # independent of item id.
+            hard_sample_size = 1
             max_item_id = max(self.all_items)
-            
+
+            def _to_hard_slots(x):
+                if not x:
+                    return [-1] * hard_sample_size
+                seen = []
+                for i in x:
+                    if i not in seen:
+                        seen.append(i)
+                valid = [i + 1 for i in seen if i + 1 <= max_item_id][:hard_sample_size]
+                return valid + [-1] * (hard_sample_size - len(valid))
+
             if session_df is not None:
                 hard_samples_from_df = torch.tensor(
-                    session_df["hard_samples"].apply(
-                        lambda x :
-                            [i + 1 if i + 1 <= max_item_id else -1 for i in set(x)] + [-1] * (hard_sample_size - len(set(x))) if x else [-1] * hard_sample_size
-                    ).tolist()
+                    session_df["hard_samples"].apply(_to_hard_slots).tolist()
                 )
 
                 # Pad to match dataset size
@@ -113,11 +124,21 @@ class SessionDataset(Dataset):
                                         device = self.device) # B x neg x L
             neg_seqs = neg_can[neg_indices]
             
-            # concat hard_samples
-            batch_hard_samples = hard_samples[idx * self.batch_size : (idx + 1) * self.batch_size].unsqueeze(1).expand(-1, self.neg_size, -1)
+            # Paper Sec 4.2.3 / Eq (16): two negatives per session.
+            #   slot 0 = random negative
+            #   slot 1 = hard negative from the P&C loop; stays random when none exists
+            # The hard negative is a wrong LLM guess for the session's TARGET item, so
+            # it replaces only the last position (sessions are left-padded, so the last
+            # position predicts the target). Filling all L positions would use it as a
+            # negative for unrelated steps and could collide with in-session positives.
+            batch_hard = hard_samples[idx * self.batch_size : (idx + 1) * self.batch_size]  # B x hard_sample_size
+            neg_final = neg_seqs.clone()                                                     # B x neg x L
 
-            mixed = torch.cat([neg_seqs, batch_hard_samples], dim = 2) # B x neg x (L + hard_samples)
-            neg_seqs_with_hs = torch.sort(mixed, dim = 2).values[:, :, -self.window_size:] # B x neg x L -> shuffle + (the values of -1 are deleted)
-            
-            self.neg_list.extend(neg_seqs_with_hs.detach().cpu().tolist())
+            if self.neg_size >= 2 and batch_hard.size(1) >= 1:
+                hard_col = batch_hard[:, 0]                   # B
+                has_hard = hard_col > 0                       # B
+                if has_hard.any():
+                    neg_final[has_hard, 1, -1] = hard_col[has_hard]
+
+            self.neg_list.extend(neg_final.detach().cpu().tolist())
         

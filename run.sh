@@ -12,7 +12,7 @@ case "$dataset" in
         case "$use_sem" in
           True)
             cmd="python -u main.py --d beauty --b SASRec --m SPRINT \
-              --lr 0.0015 --reg 1e-1 --dr 0.4 --ns 2 \
+              --lr 0.0035 --reg 5e-5 --dr 0.25 --ns 2 \
               --use_sem --ortho_lambda 1e-1 --intent_lambda 1e-2 --num_k 10 \
               --tau 40 --use_fine --use_ni --use_pi --rank_q 1 --rs 0"
             ;;
@@ -35,7 +35,7 @@ case "$dataset" in
             ;;
           False)
             cmd="python -u main.py --d beauty --b BERT4Rec --m SPRINT \
-              --lr 0.002 --reg 5e-6 --dr 0.2 --ns 2 \
+              --lr 0.0035 --reg 5e-5 --dr 0.25 --ns 2 \
               --no-use_sem --ortho_lambda 1e-1 --intent_lambda 1e-2 --num_k 5 \
               --tau 40 --use_fine --use_ni --use_pi --rank_q 1 --rs 0"
             ;;
@@ -113,7 +113,7 @@ case "$dataset" in
             ;;
           False)
             cmd="python -u main.py --d book --b BERT4Rec --m SPRINT \
-              --lr 0.001 --reg 1e-5 --dr 0.3 --ns 2 \
+              --lr 0.001 --reg 5e-5 --dr 0.25 --ns 2 \
               --no-use_sem --ortho_lambda 1e-1 --intent_lambda 1e-2 --num_k 5 \
               --tau 40 --use_fine --use_ni --use_pi --rank_q 1 --rs 0"
             ;;
