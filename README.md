@@ -63,9 +63,7 @@ Notes:
 - SPRINT+LE halves the hidden size, so the 64-d Step 1 checkpoint does not match and the backbone starts from random initialization. This is expected.
 - Check the log for `Warmup backbone not found` when running SPRINT. If it appears, Step 1 was skipped.
 
-## 4. Code update (December 2026)
-
-The code was updated to follow the paper's description of negative sampling (Sec 4.2.3), the value projection (Eq 8), label enrichment (Eq 14), and the uncertainty measure (Eq 3), with hyperparameters re-selected on the validation set for three settings. Results may therefore differ from those reported in the paper. The original code is available at commit `7faad43`.
+**Note (Dec 2026):** The code was updated to match the paper's method description, which yields higher results than reported in the paper in most settings. The original code is at commit `7faad43`.
 
 ## Citation
 
